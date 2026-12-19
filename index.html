@@ -34,6 +34,7 @@ h1{font:700 clamp(30px,6vw,50px)/1.1 Amiri,serif;margin:0;color:var(--gold2)}
 .sub{margin:8px 0 0;color:#d8cfbb;font-size:17px}
 .stats{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;color:#bfb49c;font-size:14px}
 .stats b{color:#f6efdd;font-size:20px;margin-inline-end:4px}
+.waqf{margin:16px 0 0;font:700 clamp(17px,3.6vw,21px)/1.6 Amiri,serif;color:#f3d58a;text-align:center;border-top:1px solid rgba(212,169,74,.3);padding-top:12px}
 .resume{margin-top:18px;display:none;align-items:center;gap:12px;background:rgba(212,169,74,.12);border:1px solid rgba(212,169,74,.35);border-radius:16px;padding:10px 14px;color:#f6efdd;width:100%;text-align:start}
 .resume.on{display:flex}
 .resume .pl{flex:none;width:44px;height:44px;border-radius:50%;background:var(--gold);color:#111;display:grid;place-items:center}
@@ -102,6 +103,7 @@ footer a{color:var(--acc)}
    <div class="stats"><span><b>114</b>سورة</span><span><b>30</b>جزءاً</span><span><b>6236</b>آية</span><span id="favCount"></span></div>
   </div>
  </div>
+ <p class="wrap waqf">هذا التطبيق وقفٌ لله تعالى عن والديّ رحمهما الله<br><span style="font-weight:400;color:#d8cfbb;font-size:.85em">نسألكم الدعاء لهما بالرحمة والمغفرة</span></p>
  <div class="wrap"><button class="resume" id="resume" type="button"><span class="pl"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><span><span style="font-size:13px;color:#bfb49c">أكمل من حيث توقفت</span><br><b id="resumeName" style="font:700 20px Amiri,serif;color:#f3d58a"></b></span></button></div>
  <div class="band"></div>
 </header>
@@ -122,7 +124,7 @@ footer a{color:var(--acc)}
  <div class="grid" id="list"></div>
 </main>
 
-<footer>المصدر الصوتي: <a href="https://mp3quran.net" target="_blank" rel="noopener">mp3quran.net</a> · اللهم اجعل القرآن ربيع قلوبنا</footer>
+<footer><div style="font:700 18px Amiri,serif;color:var(--acc);margin-bottom:6px">وقفٌ لله تعالى عن والديّ، اللهم اغفر لهما وارحمهما كما ربياني صغيراً</div>المصدر الصوتي: <a href="https://mp3quran.net" target="_blank" rel="noopener">mp3quran.net</a> · اللهم اجعل القرآن ربيع قلوبنا</footer>
 
 <div class="player" id="player" aria-label="المشغل">
  <div class="pw">
