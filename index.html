@@ -221,7 +221,7 @@ const last=store.get('last',null);
 if(last&&sur[last.id-1]){const s=sur[last.id-1];$('resumeName').textContent='سورة '+s.n+(last.t>5?' · '+fmt(last.t):'');$('resume').classList.add('on');$('resume').onclick=()=>load(s,true,last.t||0)}
 if('mediaSession' in navigator){try{navigator.mediaSession.setActionHandler('nexttrack',()=>$('next').click());navigator.mediaSession.setActionHandler('previoustrack',()=>$('prev').click());navigator.mediaSession.setActionHandler('seekbackward',()=>$('back').click());navigator.mediaSession.setActionHandler('seekforward',()=>$('fwd').click())}catch{}}
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'&&cur){e.preventDefault();$('pp').click()}});
-if(!linkMode&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if(!linkMode&&'serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})}
 addEventListener('claude:export',e=>e.detail.setRows('#list',sur.map(s=>({'الرقم':s.id,'السورة':s.n,'النوع':s.t==='M'?'مكية':'مدنية','الآيات':s.a,'الرابط':s.url}))));
 render();
 }
