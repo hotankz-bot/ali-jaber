@@ -207,15 +207,15 @@ $('l').onclick=e=>{const f=e.target.closest('[data-f]'),b=e.target.closest('[dat
 const slim=({k,t,u,g,d})=>({k,t,u,g,d});
 const err=t=>{$('er').hidden=!t;$('er').textContent=t||''};
 /* الاتصال المباشر بخوادم الأرشيف مع بدائل تلقائية */
-const SV=get('sv',{});
+const SV=get('sv2',{});
 const split=u=>{const r=u.slice(IA.length),i=r.indexOf('/');return[r.slice(0,i),r.slice(i+1)]};
 const mt=async(id,k)=>{try{const r=await fetch(`https://archive.org/metadata/${id}/${k}`);return(await r.json()).result}catch{}};
 const svp={};
 const warm=id=>SV[id]&&Date.now()-SV[id].at<432e5?Promise.resolve():svp[id]??=(async()=>{const[w,d,l]=await Promise.all([mt(id,'workable_servers'),mt(id,'dir'),mt(id,'alternate_locations')]),r=[];
- if(d&&Array.isArray(w))w.forEach(s=>r.push(['ia',`https://${s}${d}/`]));
+ if(d&&Array.isArray(w))w.forEach((s,i)=>r.push([i?'ib':'ia',`https://${s}${d}/`]));
  for(const x of l?.workable||[])r.push(['dn',`https://${x.server}${x.dir}/`]);
- if(r.length){SV[id]={at:Date.now(),r};set('sv',SV)}delete svp[id]})();
-const urls=u=>{const[id,f]=split(u),p=get('via','ia'),r=(SV[id]?.r||[]).map(([k,b])=>[k,b+f]);r.push(['dl',u]);return r.sort((x,y)=>(y[0]===p)-(x[0]===p))};
+ if(r.length){SV[id]={at:Date.now(),r};set('sv2',SV)}delete svp[id]})();
+const urls=u=>{const[id,f]=split(u),p=get('via','ia'),r=(SV[id]?.r||[]).map(([k,b])=>[k,b+f]);r.push(['dl',u]);const w=k=>k===p?-1:['ia','dn','dl','ib'].indexOf(k);return r.sort((x,y)=>w(x[0])-w(y[0]))};
 let run=0,wd,tried=[],live=false,log=[],blobU='';
 const info=t=>{$('pg').textContent=t||(now?now.g:'')};
 const next=async me=>{clearTimeout(wd);if(me!==run)return;
@@ -223,10 +223,10 @@ const next=async me=>{clearTimeout(wd);if(me!==run)return;
  if(!c&&!SV[split(now.u)[0]]){await warm(split(now.u)[0]);if(me!==run)return;c=urls(now.u).find(x=>!tried.includes(x[1]))}
  if(!c)return whole(me);
  tried.push(c[1]);live=false;info(tried.length>1?'يجري تجربة خادم آخر…':'يجري التحميل…');
- a.dataset.v=c[0];a.src=c[1];a.playbackRate=+$('rt').value;play();arm(me,9000)};
+ a.dataset.v=c[0];a.src=c[1];a.playbackRate=+$('rt').value;play();arm(me,8000)};
 const arm=(me,ms)=>{clearTimeout(wd);wd=setTimeout(()=>{if(me!==run||live)return;log.push(a.dataset.v+':'+a.networkState+a.readyState);next(me)},ms)};
 /* الحل الأخير: تنزيل المقطع كاملاً ثم تشغيله */
-const whole=async me=>{for(const[k,u]of urls(now.u)){try{const r=await fetch(u);if(!r.ok)throw r.status;const n=+r.headers.get('content-length'),rd=r.body.getReader(),b=[];let g=0;
+const whole=async me=>{for(const[k,u]of urls(now.u)){try{const ac=new AbortController(),tz=setTimeout(()=>ac.abort(),12000),r=await fetch(u,{signal:ac.signal});clearTimeout(tz);if(!r.ok)throw r.status;const n=+r.headers.get('content-length'),rd=r.body.getReader(),b=[];let g=0;
    for(;;){const{done,value}=await rd.read();if(me!==run){rd.cancel();return}if(done)break;b.push(value);g+=value.length;info('يجري تنزيل المقطع '+(n?ar(Math.floor(g/n*100))+'٪':ar((g/1048576).toFixed(1))+' م.ب'))}
    if(blobU)URL.revokeObjectURL(blobU);blobU=URL.createObjectURL(new Blob(b,{type:'audio/mpeg'}));a.dataset.v='bl';a.src=blobU;play();info('');return}catch(e){log.push('f'+k+':'+(e.name||e))}}
  if(me===run){info('');a.pause();mark();err('تعذر تشغيل هذا التسجيل. رمز الفحص: '+log.slice(-6).join(' '))}};

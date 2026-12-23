@@ -8,7 +8,7 @@ const row=t=>{const l=document.createElement('li');l.innerHTML=t+': <b>...</b>';
 const au=(n,u)=>new Promise(r=>{const w=row(n),t=Date.now();let d=0;const f=x=>{if(d)return;d=1;clearTimeout(z);a.ontimeupdate=a.onerror=null;a.pause();w(x);r()};const z=setTimeout(()=>f('توقف '+a.networkState+a.readyState),12000);
 a.ontimeupdate=()=>{if(a.currentTime>.3)f('يعمل، '+((Date.now()-t)/1000).toFixed(1)+' ث')};a.onerror=()=>f('خطأ '+a.error.code);a.src=u;a.play().catch(e=>{if(e.name==='NotAllowedError')f('يحتاج ضغطة')})});
 const fe=async(n,u)=>{const w=row(n),t=Date.now();try{const c=new AbortController();setTimeout(()=>c.abort(),20000);const r=await fetch(u,{signal:c.signal});const b=await r.blob();w('يعمل '+r.status+'، '+Math.round(b.size/1024)+' ك.ب، '+((Date.now()-t)/1000).toFixed(1)+' ث')}catch(e){w('تعذر '+e.name)}};
-$('b').onclick=async()=>{$('b').disabled=true;$('o').innerHTML='';await au('موقع علي جابر','https://server11.mp3quran.net/a_jbr/112.mp3');
+$('b').onclick=async()=>{$('b').disabled=true;$('o').innerHTML='';await au('موقع علي جابر','https://server11.mp3quran.net/a_jbr/001.mp3');
 try{const[w,d,l,f]=await Promise.all([J('workable_servers'),J('dir'),J('alternate_locations'),J('files?start=0&count=60')]);const n=encodeURIComponent(f.find(x=>/\.mp3$/.test(x.name)).name);
 const c=w.map((s,i)=>['خادم '+(i+1),'https://'+s+d+'/'+n]);(l&&l.workable||[]).forEach(x=>c.push(['خادم بديل','https://'+x.server+x.dir+'/'+n]));c.push(['الرابط المحوّل','https://archive.org/download/'+F+'/'+n]);
 for(const x of c)await au(x[0],x[1]);for(const x of c)await fe('تنزيل '+x[0],x[1])}catch(e){row('الفهرس')('تعذر '+e.name)}row('انتهى الفحص')(navigator.standalone?'من الأيقونة':'من المتصفح');$('b').disabled=false};
