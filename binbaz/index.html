@@ -28,6 +28,7 @@ h2{font-size:28px;margin:26px 0 4px}p{margin:0}.m{color:var(--mute);font-size:15
 header{background:var(--w);color:#fbeff0;padding-top:calc(24px + env(safe-area-inset-top))}
 h1{font-size:clamp(32px,7vw,50px);color:#f5d596}
 .sub{margin-top:6px;color:#ecd3d7;font-size:17px}
+.ab{white-space:nowrap}.ab i{font-style:normal;margin-inline-end:-.17em}
 #sj{margin-top:16px;padding:12px 16px 14px;border:1px solid var(--gold);border-radius:14px;outline:1px solid #8a5a3a;outline-offset:-5px;text-align:center;color:#fbeff0;font-size:16px;line-height:1.75;text-wrap:balance}#sj b{display:block;font:700 23px/1.6 Amiri,serif;color:#f3d595}#sj span{display:block}
 #rs{display:flex;align-items:center;gap:12px;width:100%;margin-top:16px;padding:10px 14px;text-align:start;border:1px solid #8a5a3a;border-radius:14px;background:#5d1a2b;color:#fbeff0}
 #rs i{flex:none;width:44px;height:44px;border-radius:50%;background:var(--gold);color:#2a1017;display:grid;place-items:center}
@@ -76,7 +77,7 @@ footer{background:var(--w);color:#ecd3d7;padding:24px 0;font-size:14px}footer a{
 <body>
 <header>
  <div class="w">
-  <h1>مكتبة الشيخ عبد&nbsp;العزيز بن&nbsp;باز</h1>
+  <h1>مكتبة الشيخ <span class="ab"><i>عبد</i> العزيز</span> بن&nbsp;باز</h1>
   <p class="sub">محاضراته وفتاواه وشروحه بصوته، رحمه الله رحمة واسعة</p>
  <div id="sj"><b>صدقةٌ جارية</b><span>عن خالد بن زيد الحوتان، ووالديه، وأجداده وجدّاته وإن عَلَوا.</span><span>اللهم اغفر لهم وارحمهم، وتقبّلها منهم بقبولٍ حسن.</span></div>
   <button id="rs" type="button" hidden><i><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></i><span><small>أكمل من حيث توقفت</small><b id="rn"></b></span></button>
@@ -183,7 +184,7 @@ const show=async(tick)=>{
  if(view==='lectures'){head('المحاضرات',ar(LEC.length)+' محاضرة','اختر لي محاضرة');chips([['','الكل'],...TG.map(z=>[z[1],z[1]])],cat);L=LEC.filter(o=>!cat||o.g===cat);return paint()}
  if(view==='noor'){head('نور على الدرب','٩٣٤ تسجيلاً من البرنامج الإذاعي','اختر لي تسجيلاً');const c=cat||'0';chips(Array.from({length:10},(_,i)=>[String(i),ar(i*100+1)+' إلى '+ar(Math.min(i*100+100,934))]),c);L=NR.slice(c*100,c*100+100);lim=100;return paint()}
  if(view==='saved'){head('مفضلتي',fav.length?'':'اضغط على النجمة بجانب أي مادة لتجدها هنا');chips([['','المفضلة'],['r','آخر ما سمعت']],cat);L=cat?rec:fav;if(cat)$('hm').textContent=rec.length?'':'ستظهر هنا المواد التي تسمعها';return paint()}
- if(view==='bio'){head('سيرته','أبو عبد الله، عبد العزيز بن عبد الله بن عبد الرحمن آل باز');chips([],'');L=[];return paint()}
+ if(view==='bio'){head('سيرته','');$('hm').innerHTML='أبو <span class="ab"><i>عبد</i> الله</span>، <span class="ab"><i>عبد</i> العزيز</span> بن <span class="ab"><i>عبد</i> الله</span> بن <span class="ab"><i>عبد</i> الرحمن</span> آل باز';chips([],'');L=[];return paint()}
  let id,g,n;
  if(view==='fatwas'){id=FW;g='فتاوى';head('الفتاوى','بصوت الشيخ، وكل فتوى تسجيل مستقل','اختر لي فتوى');chips([['','الكل'],...FT.map(z=>[z[0],z[0]])],cat)}
  else if(view==='jami'){id=JM;g='الجامع الكبير';head('لقاءات الجامع الكبير','تسجيلات لقاءاته في الجامع الكبير بالرياض','اختر لي تسجيلاً');chips([],'')}
