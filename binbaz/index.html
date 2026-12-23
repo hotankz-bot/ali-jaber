@@ -104,7 +104,7 @@ footer{background:var(--w);color:#ecd3d7;padding:24px 0;font-size:14px}footer a{
   <li><b>١٤٢٠هـ</b><span>توفي فجر الخميس ٢٧ محرم، وصلي عليه في المسجد الحرام، ودفن في مقبرة العدل بمكة المكرمة.</span></li>
  </ol>
 </main>
-<footer><div class="w">التسجيلات من <a href="https://archive.org/details/0006_20231225" target="_blank" rel="noopener">أرشيف الإنترنت</a>. وللنصوص المكتوبة: <a href="https://binbaz.org.sa" target="_blank" rel="noopener">الموقع الرسمي للشيخ</a>.<br>اللهم اغفر له وارفع درجته في المهديين.</div></footer>
+<footer><div class="w">التسجيلات من <a href="https://archive.org/details/0006_20231225" target="_blank" rel="noopener">أرشيف الإنترنت</a>. وللنصوص المكتوبة: <a href="https://binbaz.org.sa" target="_blank" rel="noopener">الموقع الرسمي للشيخ</a>.<br><a href="fahs.html">فحص الصوت</a><br>اللهم اغفر له وارفع درجته في المهديين.</div></footer>
 <section id="P" aria-label="المشغل" hidden><div class="w">
  <div id="pt"></div><div id="pg"></div><div id="er" role="alert" hidden></div>
  <div class="br"><span id="c">0:00</span><input id="sk" type="range" min="0" max="1000" value="0" aria-label="موضع التشغيل"><span id="d">0:00</span></div>
@@ -177,7 +177,7 @@ const show=async(tick)=>{
    for(const b of BK){const c=await dbGet('v2/'+b[0]);if(me!==tok)return;if(c)L.push(...(await load(b[0],b[1],b[2])).filter(ok))}
    $('hm').textContent=L.length?ar(L.length)+' نتيجة':'لا توجد نتيجة، جرّب كلمة أقصر'}catch{if(me===tok){wait('');$('hm').textContent=ar(L.length)+' من المحاضرات. تعذر الوصول إلى الفتاوى الآن'}}
   if(me===tok)paint();return}
- cur='';
+ cur='';if(view!=='bio'&&view!=='saved')warm(view==='lectures'?'0006_20231225':view==='noor'?'Noor-Ala-Aldarb_BinBaz':view==='fatwas'?FW:view==='jami'?JM:book||BK[0][0]);
  if(view==='lectures'){head('المحاضرات',ar(LEC.length)+' محاضرة','اختر لي محاضرة');chips([['','الكل'],...TG.map(z=>[z[1],z[1]])],cat);L=LEC.filter(o=>!cat||o.g===cat);return paint()}
  if(view==='noor'){head('نور على الدرب','٩٣٤ تسجيلاً من البرنامج الإذاعي','اختر لي تسجيلاً');const c=cat||'0';chips(Array.from({length:10},(_,i)=>[String(i),ar(i*100+1)+' إلى '+ar(Math.min(i*100+100,934))]),c);L=NR.slice(c*100,c*100+100);lim=100;return paint()}
  if(view==='saved'){head('مفضلتي',fav.length?'':'اضغط على النجمة بجانب أي مادة لتجدها هنا');chips([['','المفضلة'],['r','آخر ما سمعت']],cat);L=cat?rec:fav;if(cat)$('hm').textContent=rec.length?'':'ستظهر هنا المواد التي تسمعها';return paint()}
@@ -203,29 +203,53 @@ let qt;$('q').oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>{lim=60;show()},25
 $('rnd').onclick=()=>{const o=L[Math.floor(Math.random()*L.length)];if(o)start(o,L)};
 $('l').onclick=e=>{const f=e.target.closest('[data-f]'),b=e.target.closest('[data-k]');
  if(f){const o=L.find(x=>x.k===f.dataset.f),on=fav.some(x=>x.k===o.k);fav=on?fav.filter(x=>x.k!==o.k):[slim(o),...fav];set('fav',fav);if(view==='saved'&&!cat&&!$('q').value)show();else f.setAttribute('aria-pressed',!on);return}
- if(b){const o=L.find(x=>x.k===b.dataset.k);if(now&&now.k===o.k)a.paused?play():a.pause();else start(o,L)}};
+ if(b){const o=L.find(x=>x.k===b.dataset.k);if(now&&now.k===o.k)tog();else start(o,L)}};
 const slim=({k,t,u,g,d})=>({k,t,u,g,d});
 const err=t=>{$('er').hidden=!t;$('er').textContent=t||''};
-const play=()=>{const p=a.play();if(p)p.catch(e=>{if(e.name!=='AbortError'&&e.name!=='NotAllowedError')err('تعذر تشغيل هذا التسجيل. اضغط زر التشغيل للمحاولة مرة أخرى.')})};
+/* الاتصال المباشر بخوادم الأرشيف مع بدائل تلقائية */
+const SV=get('sv',{});
+const split=u=>{const r=u.slice(IA.length),i=r.indexOf('/');return[r.slice(0,i),r.slice(i+1)]};
+const mt=async(id,k)=>{try{const r=await fetch(`https://archive.org/metadata/${id}/${k}`);return(await r.json()).result}catch{}};
+const svp={};
+const warm=id=>SV[id]&&Date.now()-SV[id].at<432e5?Promise.resolve():svp[id]??=(async()=>{const[w,d,l]=await Promise.all([mt(id,'workable_servers'),mt(id,'dir'),mt(id,'alternate_locations')]),r=[];
+ if(d&&Array.isArray(w))w.forEach(s=>r.push(['ia',`https://${s}${d}/`]));
+ for(const x of l?.workable||[])r.push(['dn',`https://${x.server}${x.dir}/`]);
+ if(r.length){SV[id]={at:Date.now(),r};set('sv',SV)}delete svp[id]})();
+const urls=u=>{const[id,f]=split(u),p=get('via','ia'),r=(SV[id]?.r||[]).map(([k,b])=>[k,b+f]);r.push(['dl',u]);return r.sort((x,y)=>(y[0]===p)-(x[0]===p))};
+let run=0,wd,tried=[],live=false,log=[],blobU='';
+const info=t=>{$('pg').textContent=t||(now?now.g:'')};
+const next=async me=>{clearTimeout(wd);if(me!==run)return;
+ let c=urls(now.u).find(x=>!tried.includes(x[1]));
+ if(!c&&!SV[split(now.u)[0]]){await warm(split(now.u)[0]);if(me!==run)return;c=urls(now.u).find(x=>!tried.includes(x[1]))}
+ if(!c)return whole(me);
+ tried.push(c[1]);live=false;info(tried.length>1?'يجري تجربة خادم آخر…':'يجري التحميل…');
+ a.dataset.v=c[0];a.src=c[1];a.playbackRate=+$('rt').value;play();arm(me,9000)};
+const arm=(me,ms)=>{clearTimeout(wd);wd=setTimeout(()=>{if(me!==run||live)return;log.push(a.dataset.v+':'+a.networkState+a.readyState);next(me)},ms)};
+/* الحل الأخير: تنزيل المقطع كاملاً ثم تشغيله */
+const whole=async me=>{for(const[k,u]of urls(now.u)){try{const r=await fetch(u);if(!r.ok)throw r.status;const n=+r.headers.get('content-length'),rd=r.body.getReader(),b=[];let g=0;
+   for(;;){const{done,value}=await rd.read();if(me!==run){rd.cancel();return}if(done)break;b.push(value);g+=value.length;info('يجري تنزيل المقطع '+(n?ar(Math.floor(g/n*100))+'٪':ar((g/1048576).toFixed(1))+' م.ب'))}
+   if(blobU)URL.revokeObjectURL(blobU);blobU=URL.createObjectURL(new Blob(b,{type:'audio/mpeg'}));a.dataset.v='bl';a.src=blobU;play();info('');return}catch(e){log.push('f'+k+':'+(e.name||e))}}
+ if(me===run){info('');a.pause();mark();err('تعذر تشغيل هذا التسجيل. رمز الفحص: '+log.slice(-6).join(' '))}};
+const play=()=>{const p=a.play();if(p)p.catch(e=>{if(e.name==='NotAllowedError'){clearTimeout(wd);info('');err('اضغط زر التشغيل لبدء الصوت.');mark()}})};
 let want=0;
-const start=(o,list,auto=true)=>{now=slim(o);Q=list.slice();err('');want=pos[o.k]||0;a.src=o.u;a.playbackRate=+$('rt').value;
+const start=(o,list)=>{now=slim(o);Q=list.slice();err('');want=pos[o.k]||0;const me=++run;tried=[];log=[];clearTimeout(wd);
  $('pt').textContent=ar(o.t);$('pg').textContent=o.g;$('P').hidden=false;document.body.classList.add('pl');$('sk').value=0;$('c').textContent=fmt(want);$('d').textContent=o.d||'0:00';
  rec=[now,...rec.filter(x=>x.k!==o.k)].slice(0,30);set('rec',rec);set('last',now);$('rs').hidden=true;
  if('mediaSession'in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:o.t,artist:'الشيخ عبد العزيز بن باز',album:o.g,artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]})}catch{}
- if(auto)play();mark()};
+ next(me);mark()};
 const mark=()=>{const on=!a.paused;$('pi').setAttribute('d',on?P2:P1);$('pp').setAttribute('aria-label',on?'إيقاف مؤقت':'تشغيل');
  $('l').querySelectorAll('.o').forEach(b=>{const m=now&&b.dataset.k===now.k;b.parentNode.classList.toggle('now',!!m);b.querySelector('path').setAttribute('d',m&&on?P2:P1)})};
 const step=n=>{if(!now)return;const i=Q.findIndex(x=>x.k===now.k),o=Q[i+n];if(o)start(o,Q)};
 let sk=false,ls=0,sd='',tm;
 const save=()=>{if(!now||!a.duration)return;const t=Math.floor(a.currentTime);if(t>10&&a.duration-t>15)pos[now.k]=t;else delete pos[now.k];const ks=Object.keys(pos);if(ks.length>300)delete pos[ks[0]];set('pos',pos)};
-a.onloadedmetadata=()=>{if(want&&want<a.duration-15)a.currentTime=want;want=0;a.playbackRate=+$('rt').value};
+a.onloadedmetadata=()=>{if(want&&want<a.duration-15)a.currentTime=want;want=0;a.playbackRate=+$('rt').value;if(!live)arm(run,15000)};
 a.onplay=()=>{err('');mark()};a.onpause=()=>{mark();save()};
-a.onerror=()=>{if(now&&a.getAttribute('src'))err('تعذر تشغيل هذا التسجيل. اضغط زر التشغيل للمحاولة مرة أخرى.')};
-a.ontimeupdate=()=>{if(!a.duration)return;if(!sk){$('sk').value=a.currentTime/a.duration*1000;$('c').textContent=fmt(a.currentTime)}$('d').textContent=fmt(a.duration);if(Date.now()-ls>5000){ls=Date.now();save()}};
+a.onerror=()=>{if(!now||!a.error||!a.getAttribute('src'))return;log.push(a.dataset.v+':e'+a.error.code);if(a.dataset.v==='bl'){info('');err('تعذر تشغيل هذا التسجيل. رمز الفحص: '+log.slice(-6).join(' '));return}if(a.currentTime>1)want=a.currentTime;next(run)};
+a.ontimeupdate=()=>{if(!live&&!a.paused&&a.currentTime>.2){live=true;clearTimeout(wd);info('');err('');if(a.dataset.v!=='bl')set('via',a.dataset.v)}if(!a.duration)return;if(!sk){$('sk').value=a.currentTime/a.duration*1000;$('c').textContent=fmt(a.currentTime)}$('d').textContent=fmt(a.duration);if(Date.now()-ls>5000){ls=Date.now();save()}};
 a.onended=()=>{delete pos[now.k];set('pos',pos);if(sd==='end'){sd='';$('sl').value='0';return}step(1)};
 $('sk').oninput=()=>{sk=true;if(a.duration)$('c').textContent=fmt($('sk').value/1000*a.duration)};
 $('sk').onchange=()=>{sk=false;if(a.duration)a.currentTime=$('sk').value/1000*a.duration};
-$('pp').onclick=()=>{if(a.error){const o=now;start(o,Q)}else a.paused?play():a.pause()};
+const tog=()=>{if(!now)return;if(a.error||a.paused&&!live)start(now,Q);else if(a.paused)play();else{clearTimeout(wd);info('');a.pause()}};$('pp').onclick=tog;
 $('pv').onclick=()=>step(-1);$('nx').onclick=()=>step(1);
 $('bk').onclick=()=>{a.currentTime=Math.max(0,a.currentTime-15)};$('fw').onclick=()=>{if(a.duration)a.currentTime=Math.min(a.duration-1,a.currentTime+15)};
 $('rt').value=String(get('rate',1));if(!$('rt').value)$('rt').value='1';$('rt').onchange=()=>{a.playbackRate=+$('rt').value;set('rate',+$('rt').value)};
@@ -234,7 +258,7 @@ if('mediaSession'in navigator)for(const[k,f]of[['nexttrack',()=>step(1)],['previ
 const la=get('last',null);if(la&&la.u){$('rs').hidden=false;$('rn').textContent=ar(la.t);$('rs').onclick=()=>start(la,[LEC,NR].find(x=>x.some(o=>o.k===la.k))||rec)}
 if(/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone&&!get('hid',0)){$('in').hidden=false;$('in').querySelector('button').onclick=()=>{$('in').hidden=true;set('hid',1)}}
 const h0=location.hash.slice(1);if(TB.some(t=>t[0]===h0))view=h0;show();
-if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.getRegistrations().then(r=>r.forEach(x=>{if(x.scope.endsWith('/binbaz/'))x.unregister()})).catch(()=>{});
 }
 </script>
 </body>
