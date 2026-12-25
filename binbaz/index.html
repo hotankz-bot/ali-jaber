@@ -132,6 +132,7 @@ const IA='https://archive.org/download/',$=i=>document.getElementById(i),a=$('a'
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const norm=s=>s.replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/(^|\s)ال/g,'$1').replace(/\s+/g,' ').trim();
+const key=s=>norm(s).replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/ء/g,'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 const fmt=s=>{if(!isFinite(s)||s<0)return'0:00';s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x};
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('bz_'+k))??d}catch{return d}},set=(k,v)=>{try{localStorage.setItem('bz_'+k,JSON.stringify(v))}catch{}};
 const pad=n=>String(n).padStart(4,'0');
@@ -158,22 +159,23 @@ const load=(id,g,num)=>mem[id]??=(async()=>{
  return rows.map(([n,t,d],i)=>{let x=num?'':clean(t);if(!/[\u0621-\u064a]{2}/.test(x))x=num?'':clean(n.split('/').pop());if(!/[\u0621-\u064a]{2}/.test(x))x='الدرس '+(i+1);
   return{k:id+'/'+n,t:x,u:IA+id+'/'+n.split('/').map(encodeURIComponent).join('/'),g,d:d?fmt(d):''}})})();
 const FW='1317_20221109',JM='01_20210223_202102';
+let busy=false;/* محاولة تشغيل جارية */
 let fav=get('fav',[]),rec=get('rec',[]),pos=get('pos',{}),view='lectures',book='',cat='',lim=60,cur='',L=[],Q=[],now=null,tok=0;
 const V=()=>location.hash.slice(1).split('-');
 const P1='M8 5v14l11-7z',P2='M6 5h4v14H6zM14 5h4v14h-4z';
-const card=o=>`<div class="i${now&&now.k===o.k?' now':''}"><button type="button" class="o" data-k="${esc(o.k)}"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="${now&&now.k===o.k&&!a.paused?P2:P1}"/></svg></i><span>${esc(ar(o.t))}<small>${esc([o.d&&ar(o.d),o.g].filter(Boolean).join(' · '))}</small></span></button><button type="button" class="f" data-f="${esc(o.k)}" aria-label="المفضلة" aria-pressed="${fav.some(x=>x.k===o.k)}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></button></div>`;
+const card=o=>`<div class="i${now&&now.k===o.k?' now':''}"><button type="button" class="o" data-k="${esc(o.k)}"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="${now&&now.k===o.k&&(busy||!a.paused)?P2:P1}"/></svg></i><span>${esc(ar(o.t))}<small>${esc([o.d&&ar(o.d),o.g].filter(Boolean).join(' · '))}</small></span></button><button type="button" class="f" data-f="${esc(o.k)}" aria-label="المفضلة" aria-pressed="${fav.some(x=>x.k===o.k)}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></button></div>`;
 const paint=()=>{$('l').innerHTML=L.slice(0,lim).map(card).join('');$('mo').hidden=L.length<=lim};
 const head=(h,m,r)=>{$('h').textContent=h;$('hm').textContent=m||'';$('rnd').hidden=!r;$('rnd').textContent=r||''};
 const chips=(a,c)=>{const h=$('cf');h.hidden=!a.length;const x=a.map(([k,t])=>`<button type="button" data-c="${esc(k)}" aria-pressed="${k===c}">${esc(t)}</button>`).join('');if(h.innerHTML!==x)h.innerHTML=x};
 const wait=t=>{$('s').hidden=!t;$('s').textContent=t||''};
 const show=async(tick)=>{
- const raw=$('q').value.trim(),q=norm(raw);
+ const raw=$('q').value.trim(),q=key(raw);
  $('tb').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
  $('bio').hidden=view!=='bio'||!!q;
  if(tick){wait('جارٍ إحضار الفهرس أول مرة: '+ar(prog[cur===FW||cur===JM||!book?cur:book]||prog[cur]||0)+' تسجيلاً');return}
  const me=++tok;wait('');
  if(q){head('نتائج البحث','');chips([],'');L=[];paint();
-  const w=q.split(' '),ok=o=>{const t=o.n||(o.n=norm(o.t+' '+o.g));return w.every(x=>t.includes(x))};
+  const w=q.split(' '),ok=o=>{const t=o.s||(o.s=key(o.t+' '+o.g));return w.every(x=>t.includes(x))};
   L=LEC.filter(ok);paint();$('hm').textContent=ar(L.length)+' من المحاضرات، ويجري البحث في الفتاوى';
   cur=FW;try{const f=await load(FW,'فتاوى');if(me!==tok)return;L=[...L,...f.filter(ok)];wait('');
    for(const b of BK){const c=await dbGet('v2/'+b[0]);if(me!==tok)return;if(c)L.push(...(await load(b[0],b[1],b[2])).filter(ok))}
@@ -211,16 +213,16 @@ const err=t=>{$('er').hidden=!t;$('er').textContent=t||''};
 /* الاتصال المباشر بخوادم الأرشيف مع بدائل تلقائية */
 const SV=get('sv2',{});
 const split=u=>{const r=u.slice(IA.length),i=r.indexOf('/');return[r.slice(0,i),r.slice(i+1)]};
-const mt=async(id,k)=>{try{const r=await fetch(`https://archive.org/metadata/${id}/${k}`);return(await r.json()).result}catch{}};
+const mt=async(id,k)=>{try{const r=await fetch(`https://archive.org/metadata/${id}/${k}`,{signal:AbortSignal.timeout?.(8000)});return(await r.json()).result}catch{}};
 const svp={};
 const warm=id=>SV[id]&&Date.now()-SV[id].at<432e5?Promise.resolve():svp[id]??=(async()=>{const[w,d,l]=await Promise.all([mt(id,'workable_servers'),mt(id,'dir'),mt(id,'alternate_locations')]),r=[];
  if(d&&Array.isArray(w))w.forEach((s,i)=>r.push([i?'ib':'ia',`https://${s}${d}/`]));
  for(const x of l?.workable||[])r.push(['dn',`https://${x.server}${x.dir}/`]);
  if(r.length){SV[id]={at:Date.now(),r};set('sv2',SV)}delete svp[id]})();
 const urls=u=>{const[id,f]=split(u),p=get('via','ia'),r=(SV[id]?.r||[]).map(([k,b])=>[k,b+f]);r.push(['dl',u]);const w=k=>k===p?-1:['ia','dn','dl','ib'].indexOf(k);return r.sort((x,y)=>w(x[0])-w(y[0]))};
-let run=0,wd,tried=[],live=false,blobU='';
+let run=0,wd,tried=[],live=false,blobU='',blobK='';
 const info=t=>{$('pg').textContent=t||(now?now.g:'')};
-const next=async me=>{clearTimeout(wd);if(me!==run)return;
+const next=async me=>{clearTimeout(wd);if(me!==run)return;busy=true;
  let c=urls(now.u).find(x=>!tried.includes(x[1]));
  if(!c&&!SV[split(now.u)[0]]){await warm(split(now.u)[0]);if(me!==run)return;c=urls(now.u).find(x=>!tried.includes(x[1]))}
  if(!c)return whole(me);
@@ -230,35 +232,39 @@ const arm=(me,ms)=>{clearTimeout(wd);wd=setTimeout(()=>{if(me!==run||live)return
 /* الحل الأخير: تنزيل المقطع كاملاً ثم تشغيله */
 const whole=async me=>{for(const[k,u]of urls(now.u)){try{const ac=new AbortController(),tz=setTimeout(()=>ac.abort(),12000),r=await fetch(u,{signal:ac.signal});clearTimeout(tz);if(!r.ok)throw r.status;const n=+r.headers.get('content-length'),rd=r.body.getReader(),b=[];let g=0;
    for(;;){const{done,value}=await rd.read();if(me!==run){rd.cancel();return}if(done)break;b.push(value);g+=value.length;info('يجري تنزيل المقطع '+(n?ar(Math.floor(g/n*100))+'٪':ar((g/1048576).toFixed(1))+' م.ب'))}
-   if(blobU)URL.revokeObjectURL(blobU);blobU=URL.createObjectURL(new Blob(b,{type:'audio/mpeg'}));a.dataset.v='bl';a.src=blobU;play();info('');return}catch(e){}}
- if(me===run){info('');a.pause();mark();err("تعذر تشغيل هذا التسجيل. حاول مرة أخرى.")}};
-const play=()=>{const p=a.play();if(p)p.catch(e=>{if(e.name==='NotAllowedError'){clearTimeout(wd);info('');err('اضغط زر التشغيل لبدء الصوت.');mark()}})};
-let want=0;
-const start=(o,list)=>{now=slim(o);Q=list.slice();err('');want=pos[o.k]||0;const me=++run;tried=[];clearTimeout(wd);
+   if(blobU)URL.revokeObjectURL(blobU);blobU=URL.createObjectURL(new Blob(b,{type:'audio/mpeg'}));blobK=now.k;a.dataset.v='bl';a.src=blobU;play();info('');return}catch(e){}}
+ if(me===run){busy=false;info('');a.pause();mark();err("تعذر تشغيل هذا التسجيل. حاول مرة أخرى.")}};
+const play=()=>{off=false;const p=a.play();if(p)p.catch(e=>{if(e.name==='NotAllowedError'){clearTimeout(wd);busy=false;info('');err('اضغط زر التشغيل لبدء الصوت.');mark()}})};
+/* off: أوقفه المستخدم أو النظام، لا المتصفح بسبب خطأ */
+let want=0,off=false;
+const stop=()=>{off=true;busy=false;run++;clearTimeout(wd);info('');a.pause();mark()};
+const start=(o,list)=>{save();now=slim(o);Q=list.slice();err('');want=pos[o.k]||0;const me=++run;tried=[];clearTimeout(wd);
  $('pt').textContent=ar(o.t);$('pg').textContent=o.g;$('P').hidden=false;document.body.classList.add('pl');$('sk').value=0;$('c').textContent=fmt(want);$('d').textContent=o.d||'0:00';
  rec=[now,...rec.filter(x=>x.k!==o.k)].slice(0,30);set('rec',rec);set('last',now);$('rs').hidden=true;
  if('mediaSession'in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:o.t,artist:'الشيخ عبدالعزيز بن باز',album:o.g,artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]})}catch{}
  next(me);mark()};
-const mark=()=>{const on=!a.paused;$('pi').setAttribute('d',on?P2:P1);$('pp').setAttribute('aria-label',on?'إيقاف مؤقت':'تشغيل');
+const mark=()=>{const on=busy||!a.paused;$('pi').setAttribute('d',on?P2:P1);$('pp').setAttribute('aria-label',on?'إيقاف مؤقت':'تشغيل');
  $('l').querySelectorAll('.o').forEach(b=>{const m=now&&b.dataset.k===now.k;b.parentNode.classList.toggle('now',!!m);b.querySelector('path').setAttribute('d',m&&on?P2:P1)})};
 const step=n=>{if(!now)return;const i=Q.findIndex(x=>x.k===now.k),o=Q[i+n];if(o)start(o,Q)};
 let sk=false,ls=0,sd='',tm;
-const save=()=>{if(!now||!a.duration)return;const t=Math.floor(a.currentTime);if(t>10&&a.duration-t>15)pos[now.k]=t;else delete pos[now.k];const ks=Object.keys(pos);if(ks.length>300)delete pos[ks[0]];set('pos',pos)};
-a.onloadedmetadata=()=>{if(want&&want<a.duration-15)a.currentTime=want;want=0;a.playbackRate=+$('rt').value;if(!live)arm(run,15000)};
-a.onplay=()=>{err('');mark()};a.onpause=()=>{mark();save()};
-a.onerror=()=>{if(!now||!a.error||!a.getAttribute('src'))return;if(a.dataset.v==='bl'){info('');err("تعذر تشغيل هذا التسجيل. حاول مرة أخرى.");return}if(a.currentTime>1)want=a.currentTime;next(run)};
-a.ontimeupdate=()=>{if(!live&&!a.paused&&a.currentTime>.2){live=true;clearTimeout(wd);info('');err('');if(a.dataset.v!=='bl')set('via',a.dataset.v)}if(!a.duration)return;if(!sk){$('sk').value=a.currentTime/a.duration*1000;$('c').textContent=fmt(a.currentTime)}$('d').textContent=fmt(a.duration);if(Date.now()-ls>5000){ls=Date.now();save()}};
+const save=()=>{if(!now||!a.duration)return;const t=Math.floor(a.currentTime);delete pos[now.k];if(t>10&&a.duration-t>15)pos[now.k]=t;const ks=Object.keys(pos);if(ks.length>300)delete pos[ks[0]];set('pos',pos)};
+a.onloadedmetadata=()=>{if(want&&want<a.duration-15)a.currentTime=want;a.playbackRate=+$('rt').value;if(!live&&!off)arm(run,15000)};
+addEventListener('pagehide',save);
+a.onplay=()=>{err('');mark()};a.onpause=()=>{if(a.paused&&!a.error){off=true;busy=false}mark();save()};
+a.onerror=()=>{if(!now||!a.error||!a.getAttribute('src'))return;if(a.dataset.v==='bl'){busy=false;info('');err("تعذر تشغيل هذا التسجيل. حاول مرة أخرى.");mark();return}if(live&&a.currentTime>1)want=a.currentTime;if(off){live=false;return}next(run)};
+a.ontimeupdate=()=>{if(!live&&!a.paused&&!a.seeking&&a.readyState>2&&a.currentTime>.2){live=true;busy=false;want=0;clearTimeout(wd);info('');err('');if(a.dataset.v!=='bl')set('via',a.dataset.v)}if(!a.duration)return;if(!sk){$('sk').value=a.currentTime/a.duration*1000;$('c').textContent=fmt(a.currentTime)}$('d').textContent=fmt(a.duration);if(Date.now()-ls>5000){ls=Date.now();save()}};
 a.onended=()=>{delete pos[now.k];set('pos',pos);if(sd==='end'){sd='';$('sl').value='0';return}step(1)};
 $('sk').oninput=()=>{sk=true;if(a.duration)$('c').textContent=fmt($('sk').value/1000*a.duration)};
 $('sk').onchange=()=>{sk=false;if(a.duration)a.currentTime=$('sk').value/1000*a.duration};
-const tog=()=>{if(!now)return;if(a.error||a.paused&&!live)start(now,Q);else if(a.paused)play();else{clearTimeout(wd);info('');a.pause()}};$('pp').onclick=tog;
+const tog=()=>{if(!now)return;if(busy)return stop();if(a.paused&&!a.error&&blobK===now.k&&a.dataset.v==='bl')return play();if(a.error||a.paused&&!live)start(now,Q);else if(a.paused)play();else stop()};$('pp').onclick=tog;
 $('pv').onclick=()=>step(-1);$('nx').onclick=()=>step(1);
 $('bk').onclick=()=>{a.currentTime=Math.max(0,a.currentTime-15)};$('fw').onclick=()=>{if(a.duration)a.currentTime=Math.min(a.duration-1,a.currentTime+15)};
 $('rt').value=String(get('rate',1));if(!$('rt').value)$('rt').value='1';$('rt').onchange=()=>{a.playbackRate=+$('rt').value;set('rate',+$('rt').value)};
-$('sl').onchange=()=>{clearTimeout(tm);const v=$('sl').value;sd=v==='end'?v:'';if(+v)tm=setTimeout(()=>{a.pause();$('sl').value='0'},v*60000)};
-if('mediaSession'in navigator)for(const[k,f]of[['nexttrack',()=>step(1)],['previoustrack',()=>step(-1)],['play',play],['pause',()=>a.pause()]])try{navigator.mediaSession.setActionHandler(k,f)}catch{}
-const la=get('last',null);if(la&&la.u){$('rs').hidden=false;$('rn').textContent=ar(la.t);$('rs').onclick=()=>start(la,[LEC,NR].find(x=>x.some(o=>o.k===la.k))||rec)}
-if(/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone&&!get('hid',0)){$('in').hidden=false;$('in').querySelector('button').onclick=()=>{$('in').hidden=true;set('hid',1)}}
+$('sl').onchange=()=>{clearTimeout(tm);const v=$('sl').value;sd=v==='end'?v:'';if(+v)tm=setTimeout(()=>{stop();$('sl').value='0'},v*60000)};
+if('mediaSession'in navigator)for(const[k,f]of[['nexttrack',()=>step(1)],['previoustrack',()=>step(-1)],['play',()=>{if(a.paused&&!busy)tog()}],['pause',stop]])try{navigator.mediaSession.setActionHandler(k,f)}catch{}
+const la=get('last',null);if(la&&la.u){$('rs').hidden=false;$('rn').textContent=ar(la.t);$('rs').onclick=()=>{const l=[LEC,NR].find(x=>x.some(o=>o.k===la.k));start(la,l||rec);if(l)return;
+ const id=la.k.split('/')[0],b=id===FW?[id,'فتاوى']:id===JM?[id,'الجامع الكبير']:BK.find(z=>z[0]===id);if(b)load(...b).then(x=>{if(now.k===la.k)Q=x}).catch(()=>{})}}
+if((/iPhone|iPad/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)&&!navigator.standalone&&!get('hid',0)){$('in').hidden=false;$('in').querySelector('button').onclick=()=>{$('in').hidden=true;set('hid',1)}}
 const h0=location.hash.slice(1);if(TB.some(t=>t[0]===h0))view=h0;show();
 if('serviceWorker'in navigator)navigator.serviceWorker.getRegistrations().then(r=>r.forEach(x=>{if(x.scope.endsWith('/binbaz/'))x.unregister()})).catch(()=>{});
 }
