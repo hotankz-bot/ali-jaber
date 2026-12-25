@@ -177,7 +177,7 @@ const sur=S.split('|').map((r,i)=>{const[n,a,t]=r.split(','),id=i+1;const jz=[];
 const $=i=>document.getElementById(i);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('aj_'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('aj_'+k,JSON.stringify(v))}catch{}}};
 let favs=new Set(store.get('favs',[])),filter='all',cur=null,rep=store.get('rep',0),linkMode=window.top!==window,sleepT=null;
-const norm=s=>s.replace(/[أإآا]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u0652]/g,'').replace(/^ال/,'').replace(/\s+/g,'');
+const norm=s=>s.replace(/[أإآا]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[\u0621\u0640\u064B-\u0652]/g,'').replace(/^سوره(\s+|$)/,'').replace(/^ال/,'').replace(/\s+/g,'');
 const toAr=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const fmt=s=>{if(!isFinite(s))return'0:00';s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
 const ico={play:'<path d="M8 5v14l11-7z"/>',pause:'<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>',star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>'};
@@ -205,13 +205,15 @@ function load(s,auto=true,t=0){
  if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:'سورة '+s.n,artist:'الشيخ علي جابر',album:'المصحف المرتل',artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]})}catch{}}
  if(auto)play();render();
 }
-function play(){const p=a.play();if(p)p.catch(()=>{showNote()})}
+function play(){const p=a.play();if(p)p.catch(e=>{if(e.name!=='AbortError')showNote()})}
 function showNote(){$('note').classList.add('on')}
 a.addEventListener('error',()=>{if(cur)showNote()});
 a.addEventListener('play',()=>{$('ppI').innerHTML=ico.pause;$('pp').setAttribute('aria-label','إيقاف مؤقت');$('note').classList.remove('on');render()});
-a.addEventListener('pause',()=>{$('ppI').innerHTML=ico.play;$('pp').setAttribute('aria-label','تشغيل');render()});
+a.addEventListener('pause',()=>{savePos();$('ppI').innerHTML=ico.play;$('pp').setAttribute('aria-label','تشغيل');render()});
 let lastSave=0;
-a.addEventListener('timeupdate',()=>{if(!seeking&&a.duration)$('seek').value=a.currentTime/a.duration*1000;$('cur').textContent=fmt(a.currentTime);$('dur').textContent=fmt(a.duration);if(Date.now()-lastSave>5000&&cur){lastSave=Date.now();store.set('last',{id:cur.id,t:a.currentTime})}});
+const savePos=()=>{if(cur&&a.currentTime>0){lastSave=Date.now();store.set('last',{id:cur.id,t:a.ended?0:a.currentTime})}};
+addEventListener('pagehide',savePos);
+a.addEventListener('timeupdate',()=>{if(!seeking&&a.duration)$('seek').value=a.currentTime/a.duration*1000;$('cur').textContent=fmt(a.currentTime);$('dur').textContent=fmt(a.duration);if(Date.now()-lastSave>5000)savePos()});
 a.addEventListener('ended',()=>{if(sleepT==='end'){$('sleep').value='0';sleepT=null;return}store.set('last',{id:cur.id,t:0});if(rep===1){a.currentTime=0;play()}else if(rep===0||rep===2){const n=cur.id<114?sur[cur.id]:(rep===2?sur[0]:null);if(n)load(n)}});
 let seeking=false;
 $('seek').addEventListener('input',()=>{seeking=true;if(a.duration)$('cur').textContent=fmt($('seek').value/1000*a.duration)});
@@ -237,7 +239,7 @@ $('q').oninput=render;$('juz').onchange=render;
 const last=store.get('last',null);
 if(last&&sur[last.id-1]){const s=sur[last.id-1];$('resumeName').textContent='سورة '+s.n+(last.t>5?' · '+fmt(last.t):'');$('resume').classList.add('on');$('resume').onclick=()=>load(s,true,last.t||0)}
 if('mediaSession' in navigator){try{navigator.mediaSession.setActionHandler('nexttrack',()=>$('next').click());navigator.mediaSession.setActionHandler('previoustrack',()=>$('prev').click());navigator.mediaSession.setActionHandler('seekbackward',()=>$('back').click());navigator.mediaSession.setActionHandler('seekforward',()=>$('fwd').click())}catch{}}
-document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'&&cur){e.preventDefault();$('pp').click()}});
+document.addEventListener('keydown',e=>{if(e.target.closest?.('input,select,button,a'))return;if(e.code==='Space'&&cur){e.preventDefault();$('pp').click()}});
 if(!linkMode&&'serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})}
 addEventListener('claude:export',e=>e.detail.setRows('#list',sur.map(s=>({'الرقم':s.id,'السورة':s.n,'النوع':s.t==='M'?'مكية':'مدنية','الآيات':s.a,'الرابط':s.url}))));
 
